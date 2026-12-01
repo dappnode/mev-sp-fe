@@ -14,7 +14,8 @@ import {
   fetchValidatorRegisteredRelays,
 } from '@/client/api/queryFunctions'
 import { shortenEthAddress } from '@/utils/web3'
-import { SMOOTHING_POOL_ADDRESS } from '@/utils/config'
+import { isGlamsterdamActive, SMOOTHING_POOL_ADDRESS } from '@/utils/config'
+import { checkFeeRecipient } from '@/utils/feeRecipientCheck'
 
 interface InitialDialogProps extends DialogProps {
   validatorKey: `0x${string}`
@@ -41,6 +42,12 @@ export function InitialDialog({
   const noMevRelays =
     registeredRelaysQuery.data?.correctFeeRelayers === null &&
     registeredRelaysQuery.data?.wrongFeeRelayers === null
+
+  // After Glamsterdam a validator with no relay can still subscribe
+  const unverifiedFeeRecipient =
+    !!registeredRelaysQuery.data &&
+    checkFeeRecipient(registeredRelaysQuery.data, isGlamsterdamActive()) ===
+      'unverified'
 
   const noCorrectFeeRelayers =
     registeredRelaysQuery.data?.correctFeeRelayers === null ||
@@ -105,6 +112,36 @@ export function InitialDialog({
   const [smoothFeeCopied, setSmoothFeeCopied] = useState(false)
 
   const renderRelayStatus = () => {
+    if (!registeredRelaysQuery.isLoading && unverifiedFeeRecipient) {
+      return (
+        <div className="mt-6 overflow-auto text-center text-base text-orange-500">
+          <div className="flex items-center justify-center">
+            <AiOutlineInfoCircle className="mr-2 size-8" />{' '}
+            <h4 className="font-bold">Fee recipient not verified</h4>
+          </div>
+          <p className="mt-2 font-normal">
+            Since Glamsterdam, MEV relays are no longer needed. This validator
+            has no relay registrations, so Smooth could not verify its fee
+            recipient from relay data. Its fee recipient must be{' '}
+            <CopyToClipboard
+              text={SMOOTHING_POOL_ADDRESS}
+              onCopy={() =>
+                toast('Address copied to clipboard', { icon: '✂️' })
+              }>
+              <div className="flex cursor-pointer items-center justify-center">
+                <span className="font-semibold">
+                  {shortenEthAddress(SMOOTHING_POOL_ADDRESS, 10, 10)}
+                </span>
+                <FaCopy className="ml-1 size-4" />
+              </div>
+            </CopyToClipboard>{' '}
+            or its first block proposal will get it <strong>BANNED</strong>{' '}
+            from Smooth.
+          </p>
+        </div>
+      )
+    }
+
     if (!registeredRelaysQuery.isLoading && noMevRelays) {
       return (
         <div className="mt-6 overflow-auto text-center text-base text-orange-500">
@@ -274,7 +311,16 @@ export function InitialDialog({
         {renderLoadingOrError() || renderRelayStatus()}
       </div>
 
-      {noMevRelays ? (
+      {unverifiedFeeRecipient ? (
+        <div>
+          <Button onPress={() => handleChangeDialogState('confirm')}>
+            Next
+          </Button>
+          <Button buttonType="secondary" className="mt-4" onPress={handleClose}>
+            Cancel
+          </Button>
+        </div>
+      ) : noMevRelays ? (
         <div>
           <Button
             isDisabled={registeredRelaysQuery.isLoading}

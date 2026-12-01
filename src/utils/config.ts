@@ -22,6 +22,18 @@ export const SMOOTHING_POOL_ADDRESS = process.env
 export const FEEDBACK_SCRIPT_URL =
   process.env.NEXT_PUBLIC_FEEDBACK_SCRIPT_URL
 
+// Unix time at which Glamsterdam (EIP-7732) activates on each chain, unset
+// where it has no date yet. From then on builders bid over p2p using the fee recipient
+// the validator announces itself, so a validator no longer needs MEV relays
+const GLAMSTERDAM_TIMESTAMPS: Record<string, number | undefined> = {
+  hoodi: 1797361944, // Epoch 143616, 2026-12-15 19:12:24 UTC
+}
+
+export const isGlamsterdamActive = (nowMs = Date.now()) => {
+  const forkTimestamp = GLAMSTERDAM_TIMESTAMPS[SELECTED_CHAIN]
+  return forkTimestamp !== undefined && nowMs >= forkTimestamp * 1000
+}
+
 export const getBeaconChainExplorer = (
   type: 'slot' | 'validator' | 'block' | 'tx',
   endpoint: string | number
@@ -33,6 +45,25 @@ export const getBeaconChainExplorer = (
 
   return `${baseUrl}/${type}/${endpoint}`
 }
+
+// From Glamsterdam (EIP-7732) a proposal can count, and earn a reward, although
+// its slot has no execution block: the builder withheld the payload. The oracle
+// reports block 0 then, so the slot is linked instead of block 0
+export const getProposalExplorerLink = (
+  block: number | undefined,
+  slot: number
+) =>
+  block
+    ? {
+        hasExecutionBlock: true,
+        href: getBeaconChainExplorer('block', block),
+        label: block.toString(),
+      }
+    : {
+        hasExecutionBlock: false,
+        href: getBeaconChainExplorer('slot', slot),
+        label: `Slot ${slot} (no execution block)`,
+      }
 
 export const SITE_NAME = `Smooth | Dappnode's MEV Smoothing Pool | Maximize your eth staking rewards`
 export const SITE_DESCRIPTION = `Elevate your Ethereum solo staking experience and maximize your rewards with Smooth. Pool your MEV rewards seamlessly with other stakers and enjoy payouts from every block. Join Dappnode's MEV Smoothing Pool today!`

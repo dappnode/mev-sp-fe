@@ -3,6 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 import { fetchProposedBlocks } from '@/client/api/queryFunctions';
 import { toFixedNoTrailingZeros } from '@/utils/decimals'
 import { weiToEth } from '@/utils/web3';
+import { getProposalExplorerLink } from '@/utils/config';
 
 export function useProposedBlocksData(avgBlockRewardWei: string | undefined) {
     const {
@@ -38,7 +39,7 @@ export function useProposedBlocksData(avgBlockRewardWei: string | undefined) {
         const sortedBlocksData = [...proposedBlocks]
             .sort((a, b) => parseFloat(b.rewardWei) - parseFloat(a.rewardWei))
             .map((block) => ({
-                blockNumber: block.block,
+                label: getProposalExplorerLink(block.block, block.slot).label,
                 rewardEth: toFixedNoTrailingZeros(weiToEth(block.rewardWei), 4),
             }))
 
