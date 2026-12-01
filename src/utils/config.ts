@@ -22,6 +22,18 @@ export const SMOOTHING_POOL_ADDRESS = process.env
 export const FEEDBACK_SCRIPT_URL =
   process.env.NEXT_PUBLIC_FEEDBACK_SCRIPT_URL
 
+// Unix time at which Glamsterdam (EIP-7732) activates on each chain, unset
+// where it has no date yet. From then on builders bid over p2p using the fee recipient
+// the validator announces itself, so a validator no longer needs MEV relays
+const GLAMSTERDAM_TIMESTAMPS: Record<string, number | undefined> = {
+  hoodi: 1797361944, // Epoch 143616, 2026-12-15 19:12:24 UTC
+}
+
+export const isGlamsterdamActive = (nowMs = Date.now()) => {
+  const forkTimestamp = GLAMSTERDAM_TIMESTAMPS[SELECTED_CHAIN]
+  return forkTimestamp !== undefined && nowMs >= forkTimestamp * 1000
+}
+
 export const getBeaconChainExplorer = (
   type: 'slot' | 'validator' | 'block' | 'tx',
   endpoint: string | number

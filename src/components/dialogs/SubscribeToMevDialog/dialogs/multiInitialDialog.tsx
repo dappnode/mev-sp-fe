@@ -1,11 +1,15 @@
 import { DialogProps } from '../types'
 import { useQuery } from '@tanstack/react-query'
-import { Toaster } from 'react-hot-toast'
+import toast, { Toaster } from 'react-hot-toast'
+import CopyToClipboard from 'react-copy-to-clipboard'
+import { FaCopy } from 'react-icons/fa'
 import { useEffect, useState } from 'react'
 import { StepProgressBar } from '@/components/common/StepProgressBar'
 import { Button } from '@/components/common/Button'
 import { fetchMultiValidatorRegisteredRelays } from '@/client/api/queryFunctions'
 import { shortenEthAddress } from '@/utils/web3'
+import { isGlamsterdamActive, SMOOTHING_POOL_ADDRESS } from '@/utils/config'
+import { canSubscribe, checkFeeRecipient } from '@/utils/feeRecipientCheck'
 
 interface MultiInitialDialogProps extends DialogProps {
   validatorKeys: `0x${string}`[]
@@ -64,6 +68,56 @@ function NotCorrectlyRegisteredValidators({
       </div>
       <Button className="mt-4" onPress={handleClose}>
         Go Back
+      </Button>
+    </div>
+  )
+}
+
+function UnverifiedValidators({
+  validatorKeys,
+  handleChangeDialogState,
+}: {
+  validatorKeys: string[]
+  // eslint-disable-next-line @typescript-eslint/ban-types
+  handleChangeDialogState: Function
+}): JSX.Element {
+  return (
+    <div className="mb-20 mt-6 rounded-lg bg-orange-200 p-4 dark:border-4 dark:border-orange-700 dark:bg-DAppDarkSurface-300">
+      <p>
+        Since Glamsterdam, MEV relays are no longer needed. The following
+        validator(s) have no relay registrations, so Smooth could not verify
+        their fee recipient from relay data:
+      </p>
+      <div className="mt-2 h-32 overflow-y-auto">
+        <ul>
+          {validatorKeys.map((key) => (
+            <li
+              key={key}
+              className="font-bold text-gray-500 dark:text-DAppDarkText">
+              {shortenEthAddress(key)}
+            </li>
+          ))}
+        </ul>
+      </div>
+      <p className="mt-2">
+        Their fee recipient must be{' '}
+        <CopyToClipboard
+          text={SMOOTHING_POOL_ADDRESS}
+          onCopy={() => toast('Address copied to clipboard', { icon: '✂️' })}>
+          <span className="inline-flex cursor-pointer items-center">
+            <span className="font-semibold">
+              {shortenEthAddress(SMOOTHING_POOL_ADDRESS, 10, 10)}
+            </span>
+            <FaCopy className="ml-1 size-4" />
+          </span>
+        </CopyToClipboard>{' '}
+        or their first block proposal will get them <strong>BANNED</strong>{' '}
+        from Smooth.
+      </p>
+      <Button
+        className="mt-4"
+        onPress={() => handleChangeDialogState('confirm')}>
+        Subscribe to Smooth!
       </Button>
     </div>
   )
@@ -159,28 +213,31 @@ export function MultiInitialDialog({
     notCorrectlyRegisteredValidatorKeys,
     setNotCorrectlyRegisteredValidatorKeys,
   ] = useState<string[]>([])
+  const [unverifiedValidatorKeys, setUnverifiedValidatorKeys] = useState<
+    string[]
+  >([])
 
   useEffect(() => {
     if (registeredRelaysQuery.isSuccess && registeredRelaysQuery.data) {
       const notRegisteredKeys: string[] = []
       const notCorrectlyRegisteredKeys: string[] = []
+      const unverifiedKeys: string[] = []
+      const glamsterdamActive = isGlamsterdamActive()
       registeredRelaysQuery.data.forEach((validatorData, index) => {
-        const notRegisteredtoAnyRelay =
-          validatorData.correctFeeRelayers === null &&
-          validatorData.wrongFeeRelayers === null
-        const registeredButNoCorrectRelays =
-          validatorData.correctFeeRelayers === null &&
-          validatorData.wrongFeeRelayers !== null
+        const check = checkFeeRecipient(validatorData, glamsterdamActive)
 
-        if (notRegisteredtoAnyRelay) {
+        if (check === 'notRegistered') {
           notRegisteredKeys.push(validatorKeys[index])
-        } else if (registeredButNoCorrectRelays) {
+        } else if (!canSubscribe(check)) {
           notCorrectlyRegisteredKeys.push(validatorKeys[index])
+        } else if (check === 'unverified') {
+          unverifiedKeys.push(validatorKeys[index])
         }
       })
 
       setNotRegisteredValidatorKeys(notRegisteredKeys)
       setNotCorrectlyRegisteredValidatorKeys(notCorrectlyRegisteredKeys)
+      setUnverifiedValidatorKeys(unverifiedKeys)
     }
   }, [
     registeredRelaysQuery.isSuccess,
@@ -206,6 +263,13 @@ export function MultiInitialDialog({
         <NotCorrectlyRegisteredValidators
           handleClose={handleClose}
           validatorKeys={notCorrectlyRegisteredValidatorKeys}
+        />
+      )
+    } else if (unverifiedValidatorKeys.length > 0) {
+      content = (
+        <UnverifiedValidators
+          handleChangeDialogState={handleChangeDialogState}
+          validatorKeys={unverifiedValidatorKeys}
         />
       )
     } else {

@@ -255,3 +255,41 @@ test('proposals without an execution block link their slot, not block 0', () => 
     })
   }
 })
+
+test('Glamsterdam is active on Hoodi from its fork time and never on mainnet yet', () => {
+  const load = (chain) =>
+    loadModule(
+      'src/utils/config.ts',
+      {},
+      {
+        NEXT_PUBLIC_SELECTED_CHAIN: chain,
+        NEXT_PUBLIC_SMOOTHING_POOL_ADDRESS:
+          '0x0000000000000000000000000000000000000001',
+      }
+    ).isGlamsterdamActive
+  const forkMs = 1797361944 * 1000
+  assert.equal(load('hoodi')(forkMs - 1), false)
+  assert.equal(load('hoodi')(forkMs), true)
+  assert.equal(load('mainnet')(forkMs * 2), false)
+})
+
+test('a validator with no relay can subscribe only after Glamsterdam', () => {
+  const { checkFeeRecipient, canSubscribe } = loadModule(
+    'src/utils/feeRecipientCheck.ts'
+  )
+  const relay = [{ relayAddress: 'https://relay' }]
+  const cases = [
+    // relays as the oracle returns them, Glamsterdam active, check, can subscribe
+    [{ correctFeeRelayers: null, wrongFeeRelayers: null }, false, 'notRegistered', false],
+    [{ correctFeeRelayers: null, wrongFeeRelayers: null }, true, 'unverified', true],
+    [{ correctFeeRelayers: null, wrongFeeRelayers: relay }, false, 'wrong', false],
+    [{ correctFeeRelayers: null, wrongFeeRelayers: relay }, true, 'wrong', false],
+    [{ correctFeeRelayers: relay, wrongFeeRelayers: relay }, true, 'someWrong', true],
+    [{ correctFeeRelayers: relay, wrongFeeRelayers: null }, false, 'correct', true],
+    [{ correctFeeRelayers: relay, wrongFeeRelayers: null }, true, 'correct', true],
+  ]
+  for (const [relays, glamsterdamActive, check, subscribes] of cases) {
+    assert.equal(checkFeeRecipient(relays, glamsterdamActive), check)
+    assert.equal(canSubscribe(check), subscribes)
+  }
+})
