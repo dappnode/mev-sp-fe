@@ -12,6 +12,7 @@ import CustomTooltip from '@/components/common/ChartsTooltip'
 import { weiToEth } from '@/utils/web3'
 import { toFixedNoTrailingZeros } from '@/utils/decimals'
 import { getSlotUnixTime } from '@/utils/slotsTime'
+import { getProposalExplorerLink } from '@/utils/config'
 import styles from '@/styles/stats.module.css'
 import type { ProposedBlock } from '@/components/charts/types'
 
@@ -47,15 +48,18 @@ function TopBlocksLast7DaysChart({
     .sort((a, b) => b.rewardEth - a.rewardEth)
     .slice(0, 10)
 
-  const formattedBlocks = last7DaysBlocks.map((block) => ({
-    name: `${block.block}`,
-    reward: toFixedNoTrailingZeros(block.rewardEth, 4),
-    blockNumber: block.block,
-  }))
+  const formattedBlocks = last7DaysBlocks.map((block) => {
+    const { href, label } = getProposalExplorerLink(block.block, block.slot)
+    return {
+      name: label,
+      reward: toFixedNoTrailingZeros(block.rewardEth, 4),
+      href,
+    }
+  })
 
-  const handleBarClick = (data: { blockNumber: number }) => {
-    if (data.blockNumber) {
-      window.open(`https://beaconcha.in/block/${data.blockNumber}`, '_blank')
+  const handleBarClick = (data: { href?: string }) => {
+    if (data.href) {
+      window.open(data.href, '_blank')
     }
   }
 

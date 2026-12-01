@@ -4,7 +4,11 @@ import {
   WarningLabel,
 } from './Warning'
 import Link from 'next/link'
-import { getBeaconChainExplorer, SELECTED_CHAIN } from '@/utils/config'
+import {
+  getBeaconChainExplorer,
+  getProposalExplorerLink,
+  SELECTED_CHAIN,
+} from '@/utils/config'
 import { useFilterVanillaProposals } from '@/hooks/useFilterVanillaProposals'
 import { daysSinceGivenSlot } from '@/utils/slotsTime'
 import { useDiscourseLinkExists } from '@/hooks/useDiscourseLinkExists'
@@ -14,6 +18,25 @@ interface VanillaWarningsProps {
   vanillaProposals: Proposal[]
   address: `0x${string}` | undefined
   latestProposalData: Proposal
+}
+
+// The proposal's execution block, or its slot when it has none
+function ProposalLink({ proposal }: { proposal: Proposal }) {
+  const { hasExecutionBlock, href, label } = getProposalExplorerLink(
+    proposal?.block,
+    proposal?.slot
+  )
+  return (
+    <div className="flex flex-row gap-2">
+      {hasExecutionBlock && <p>Block</p>}
+      <Link
+        target="_blank"
+        className="flex flex-row font-bold text-DAppPurple-900 underline"
+        href={href}>
+        {label}
+      </Link>
+    </div>
+  )
 }
 
 export default function VanillaWarnings({
@@ -40,18 +63,7 @@ export default function VanillaWarnings({
         showIf={islatestProposalVanilla}>
         <WarningContentWrapper>
           <WarningLabel variant="caution">
-            <div className="flex flex-row gap-2">
-              <p>Block</p>
-              <Link
-                target="_blank"
-                className="flex flex-row font-bold text-DAppPurple-900 underline"
-                href={getBeaconChainExplorer(
-                  'block',
-                  latestProposalData?.block.toString()
-                )}>
-                {latestProposalData?.block.toString()}
-              </Link>
-            </div>
+            <ProposalLink proposal={latestProposalData} />
             <div className="flex flex-row gap-2">
               <p>
                 <span className="hidden md:inline-block">was proposed</span> by
@@ -107,18 +119,7 @@ export default function VanillaWarnings({
           </p>
           {filteredVanillaProposals.map((proposal) => (
             <WarningLabel variant="caution" key={proposal.slot}>
-              <div className="flex flex-row gap-2">
-                <p>Block</p>
-                <Link
-                  target="_blank"
-                  className="flex flex-row font-bold text-DAppPurple-900 underline"
-                  href={getBeaconChainExplorer(
-                    'block',
-                    proposal.block.toString()
-                  )}>
-                  {proposal.block.toString()}
-                </Link>
-              </div>
+              <ProposalLink proposal={proposal} />
               <div className="flex flex-row gap-2">
                 <p>
                   <span className="hidden md:inline-block"> was proposed</span>{' '}

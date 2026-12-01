@@ -231,3 +231,27 @@ test('SIWE endpoints reject unsupported methods', async () => {
     assert.equal(response.statusCode, 405)
   }
 })
+
+test('proposals without an execution block link their slot, not block 0', () => {
+  const { getProposalExplorerLink } = loadModule(
+    'src/utils/config.ts',
+    {},
+    {
+      NEXT_PUBLIC_SELECTED_CHAIN: 'hoodi',
+      NEXT_PUBLIC_SMOOTHING_POOL_ADDRESS:
+        '0x0000000000000000000000000000000000000001',
+    }
+  )
+  assert.deepEqual(getProposalExplorerLink(123456, 4235300), {
+    hasExecutionBlock: true,
+    href: 'https://hoodi.beaconcha.in/block/123456',
+    label: '123456',
+  })
+  for (const block of [0, undefined]) {
+    assert.deepEqual(getProposalExplorerLink(block, 4235300), {
+      hasExecutionBlock: false,
+      href: 'https://hoodi.beaconcha.in/slot/4235300',
+      label: 'Slot 4235300 (no execution block)',
+    })
+  }
+})

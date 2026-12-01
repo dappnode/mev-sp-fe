@@ -34,6 +34,25 @@ export const getBeaconChainExplorer = (
   return `${baseUrl}/${type}/${endpoint}`
 }
 
+// From Glamsterdam (EIP-7732) a proposal can count, and earn a reward, although
+// its slot has no execution block: the builder withheld the payload. The oracle
+// reports block 0 then, so the slot is linked instead of block 0
+export const getProposalExplorerLink = (
+  block: number | undefined,
+  slot: number
+) =>
+  block
+    ? {
+        hasExecutionBlock: true,
+        href: getBeaconChainExplorer('block', block),
+        label: block.toString(),
+      }
+    : {
+        hasExecutionBlock: false,
+        href: getBeaconChainExplorer('slot', slot),
+        label: `Slot ${slot} (no execution block)`,
+      }
+
 export const SITE_NAME = `Smooth | Dappnode's MEV Smoothing Pool | Maximize your eth staking rewards`
 export const SITE_DESCRIPTION = `Elevate your Ethereum solo staking experience and maximize your rewards with Smooth. Pool your MEV rewards seamlessly with other stakers and enjoy payouts from every block. Join Dappnode's MEV Smoothing Pool today!`
 export const SITE_URL = 'https://smooth.dappnode.io/'

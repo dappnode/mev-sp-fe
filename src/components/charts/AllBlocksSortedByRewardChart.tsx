@@ -13,7 +13,7 @@ import styles from '@/styles/stats.module.css'
 
 interface AllBlocksSortedByRewardChartProps {
   sortedBlocks: {
-    blockNumber: number
+    label: string
     rewardEth: number
   }[]
   isLoading: boolean
@@ -54,7 +54,7 @@ function AllBlocksSortedByRewardChart({
             }}
           />
           <XAxis
-            dataKey="blockNumber"
+            dataKey="label"
             tick={{ fontSize: 0 }}
             tickLine={false}
             label={{
