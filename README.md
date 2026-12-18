@@ -28,11 +28,31 @@ pnpm build-storybook
 
 Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
 
-## Deploy on Vercel
+## Deploy on Cloudflare Workers
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+The app runs on [Cloudflare Workers](https://developers.cloudflare.com/workers/)
+through the [OpenNext adapter](https://opennext.js.org/cloudflare). Mainnet and
+Hoodi are two Workers built from this repository, defined in `wrangler.jsonc`:
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/deployment) for more details.
+| Chain   | Worker            | Deploy command          |
+| ------- | ----------------- | ----------------------- |
+| Mainnet | `mev-sp-fe`       | `pnpm run deploy`       |
+| Hoodi   | `mev-sp-fe-hoodi` | `pnpm run deploy:hoodi` |
+
+`pnpm preview` builds the Worker and serves it locally on the Workers runtime.
+
+Configuration is split in two:
+
+- **Build time**: `BACKEND_URL` and every `NEXT_PUBLIC_*` variable are baked
+  into the build, so they must be set where the build runs (`.env.local`
+  locally, "Build variables and secrets" in Workers Builds, or the CI
+  environment). Build each chain with its own values before deploying it.
+- **Run time**: `IRON_SESSION_PASSWORD` is a Worker secret. Set it once per
+  Worker with `pnpm exec wrangler secret put IRON_SESSION_PASSWORD` (add
+  `--env hoodi` for the Hoodi Worker).
+
+`BACKEND_URL` must be a hostname: Workers cannot send requests to a bare IP
+address.
 
 ## Legal Disclaimer
 

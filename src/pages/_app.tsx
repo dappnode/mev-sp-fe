@@ -1,12 +1,20 @@
 import '@/styles/globals.css'
+import dynamic from 'next/dynamic'
 import { Inter, Urbanist } from 'next/font/google'
 import { useIsMounted } from '@/hooks/useIsMounted'
 import { MainLayout } from '@/components/layout/MainLayout'
 import { Seo } from '@/components/layout/Seo'
 import { ReactQueryProvider } from '@/providers/ReactQuery'
-import { ConnectWallet } from '@/providers/ConnectWallet'
 import { NextThemeProvider } from '@/providers/ThemeProvider'
 import type { AppProps } from 'next/app'
+
+// The wallet stack is browser-only (it renders nothing on the server), so keep
+// it out of the server bundle: its optional dependencies cannot be bundled for
+// the Workers runtime.
+const ConnectWallet = dynamic(
+  () => import('@/providers/ConnectWallet').then((mod) => mod.ConnectWallet),
+  { ssr: false }
+)
 
 const inter = Inter({
   subsets: ['latin'],

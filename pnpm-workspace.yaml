@@ -8,6 +8,7 @@ allowBuilds:
   keccak: false
   unrs-resolver: true
   utf-8-validate: false
+  workerd: true
 
 overrides:
   minimatch@9: ^9.0.9
@@ -18,6 +19,7 @@ overrides:
   '@reown/appkit-adapter-wagmi>@wagmi/connectors': ^6.2.0
   viem@2: ^2.57.12
   semver@7: ^7.8.6
+  terser@5: ^5.51.3
 
 minimumReleaseAgeExclude:
   - '@storybook/addon-docs@10.6.5'
