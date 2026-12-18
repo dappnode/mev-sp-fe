@@ -30,5 +30,5 @@
     ".storybook/**/*.tsx",
     "/src/types/**/*.d.ts"
   ],
-  "exclude": ["node_modules"]
+  "exclude": ["node_modules", ".open-next"]
 }

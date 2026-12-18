@@ -1,0 +1,36 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  // Mainnet Worker. The Hoodi Worker is defined under "env.hoodi" below.
+  // The chain, contract and backend are baked in at build time from the
+  // NEXT_PUBLIC_* and BACKEND_URL variables, so build with the matching values
+  // before deploying each one.
+  "name": "mev-sp-fe",
+  "main": ".open-next/worker.js",
+  "compatibility_date": "2026-12-01",
+  "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
+  "assets": {
+    "directory": ".open-next/assets",
+    "binding": "ASSETS",
+  },
+  "services": [
+    {
+      // Must match "name" above.
+      "binding": "WORKER_SELF_REFERENCE",
+      "service": "mev-sp-fe",
+    },
+  ],
+  "observability": {
+    "enabled": true,
+  },
+  "env": {
+    "hoodi": {
+      "name": "mev-sp-fe-hoodi",
+      "services": [
+        {
+          "binding": "WORKER_SELF_REFERENCE",
+          "service": "mev-sp-fe-hoodi",
+        },
+      ],
+    },
+  },
+}
