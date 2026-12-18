@@ -3,7 +3,10 @@ name: Deploy to Cloudflare Workers
 # main    -> mev-sp-fe        (mainnet)
 # develop -> mev-sp-fe-hoodi  (Hoodi)
 # Pull requests from this repository upload a preview version of the Hoodi
-# Worker without routing traffic to it.
+# Worker without routing traffic to it, at a stable per-PR URL
+# (pr-<number>-mev-sp-fe-hoodi.<account>.workers.dev) that is posted as a
+# comment. To keep previews private, enable Cloudflare Access for the preview
+# URLs of the mev-sp-fe-hoodi Worker (Settings > Domains & Routes).
 #
 # Nothing here runs until the repository variable CLOUDFLARE_DEPLOY_ENABLED is
 # set to "true". Each GitHub environment ("mainnet" and "hoodi") needs:
@@ -36,6 +39,9 @@ permissions:
 jobs:
   deploy:
     name: Deploy
+    permissions:
+      contents: read
+      pull-requests: write
     if: >-
       vars.CLOUDFLARE_DEPLOY_ENABLED == 'true' &&
       (github.event_name != 'pull_request' ||
@@ -76,7 +82,30 @@ jobs:
         run: pnpm exec opennextjs-cloudflare build
       - name: Upload a preview version
         if: github.event_name == 'pull_request'
-        run: pnpm exec opennextjs-cloudflare upload --env hoodi
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          # The alias gives every pull request one stable URL that always
+          # points at its latest upload. No production traffic is routed to it.
+          pnpm exec opennextjs-cloudflare upload --env hoodi -- \
+            --preview-alias "pr-${PR_NUMBER}" \
+            --message "PR #${PR_NUMBER} at ${HEAD_SHA:0:7}" | tee upload.log
+          urls=$(grep -oE 'https://[A-Za-z0-9.-]+\.workers\.dev' upload.log | sort -u)
+          {
+            echo "### Hoodi preview for ${HEAD_SHA:0:7}"
+            echo
+            if [ -n "$urls" ]; then
+              echo "$urls" | sed 's/^/- /'
+            else
+              echo "Uploaded, but no preview URL was printed. Check that preview URLs are enabled for the mev-sp-fe-hoodi Worker."
+            fi
+            echo
+            echo "Access to these URLs is controlled by Cloudflare Access on the Worker."
+          } > preview.md
+          cat preview.md >> "$GITHUB_STEP_SUMMARY"
+          gh pr comment "$PR_NUMBER" --edit-last --create-if-none --body-file preview.md
       - name: Deploy
         if: github.event_name != 'pull_request'
         run: |
