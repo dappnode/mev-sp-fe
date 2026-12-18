@@ -54,6 +54,17 @@ Configuration is split in two:
 `BACKEND_URL` must be a hostname: Workers cannot send requests to a bare IP
 address.
 
+### Continuous integration
+
+- `.github/workflows/ci.yml` runs on every pull request and on pushes to `main`
+  and `develop`: typecheck, lint, tests, a Worker build for both chains and the
+  Storybook build.
+- `.github/workflows/deploy.yml` deploys `main` to the mainnet Worker and
+  `develop` to the Hoodi Worker, and uploads a preview version of the Hoodi
+  Worker for pull requests. It stays inactive until the repository variable
+  `CLOUDFLARE_DEPLOY_ENABLED` is set to `true`; the secrets and variables it
+  needs are listed at the top of the file.
+
 ## Legal Disclaimer
 
 [Terms Of Service](https://github.com/dappnode/mev-sp-fe/blob/main/TERMS_OF_SERVICE.md)

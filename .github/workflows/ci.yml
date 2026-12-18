@@ -1,0 +1,80 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main, develop]
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    name: Typecheck, lint and test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm typecheck
+      - run: pnpm lint
+      - run: pnpm test
+
+  build:
+    name: Cloudflare build (${{ matrix.chain }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # Public values only, the same ones as in .env_testnet. They are
+          # baked into the bundle at build time.
+          - chain: mainnet
+            wrangler_env: ''
+            backend_url: https://sp-api.dappnode.io
+            pool_address: '0xAdFb8D27671F14f297eE94135e266aAFf8752e35'
+            project_id: bcda1a8937c3a3d6b7fb53a5097ef550
+          - chain: hoodi
+            wrangler_env: hoodi
+            backend_url: http://65.109.102.216
+            pool_address: '0x9cdcc499d53be0adb5056355be774828a593f267'
+            project_id: f9e1ae5511e2b8f7b47218e76f90da9c
+    env:
+      BACKEND_URL: ${{ matrix.backend_url }}
+      NEXT_PUBLIC_BACKEND_URL: ${{ matrix.backend_url }}
+      NEXT_PUBLIC_SMOOTHING_POOL_ADDRESS: ${{ matrix.pool_address }}
+      NEXT_PUBLIC_SELECTED_CHAIN: ${{ matrix.chain }}
+      NEXT_PUBLIC_PROJECT_ID: ${{ matrix.project_id }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Build the Worker
+        run: pnpm exec opennextjs-cloudflare build
+      - name: Check the Worker bundle (dry run, no Cloudflare access needed)
+        run: pnpm exec wrangler deploy --dry-run ${{ matrix.wrangler_env && format('--env {0}', matrix.wrangler_env) || '' }}
+
+  storybook:
+    name: Storybook build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build-storybook
